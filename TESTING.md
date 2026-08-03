@@ -21,7 +21,7 @@ with `Ctrl-Alt-2` (tty2) and `Ctrl-Alt-1` (back to tty1).
 **There is no clipboard into the QEMU window.** For §3, where you have to enter
 an API key, run `./test.sh --serial` instead: the console appears in your own
 terminal, so paste and scrollback work (quit with `Ctrl-A` then `X`). Serial has
-no virtual terminals, so use the window for §9's tty2 test.
+no virtual terminals, so use the window for §10's tty2 test.
 
 Run the checklist top to bottom on a `--fresh` boot; several tests depend on the
 state the earlier ones leave behind.
@@ -53,7 +53,7 @@ The one flow that cannot use the AI, because it is what gets the AI online.
 
 > Under `./test.sh` the guest is online through QEMU's user-mode NAT, so the skip
 > path is what you will normally exercise. Test the real prompts on hardware
-> (§9) or by downing the interface first: on tty2, `sudo nmcli networking off`.
+> (§10) or by downing the interface first: on tty2, `sudo nmcli networking off`.
 
 ## 3. First-run wizard — provider and API key
 
@@ -65,6 +65,9 @@ The one flow that cannot use the AI, because it is what gets the AI online.
       `stat -c %a ~/.newton-os/credentials.env`).
 - [ ] Sending a real message gets a real reply.
 - [ ] Restarting newton does **not** re-ask.
+- [ ] Type a wrong key on purpose, hit the "provider rejected the key" error on
+      a real message, then fix it with `/key <value>` — no restart, no tty2.
+      The next message should work.
 
 ## 4. Adapt sequence writes hardware.yaml
 
@@ -143,7 +146,14 @@ No internet means no brain. It has to fail like a tool, not like a crash.
       it recovers without a restart.
 - [ ] Nothing was written to memory that claims a failed action succeeded.
 
-## 9. tty2 recovery shell
+## 9. Quitting newton lands in a shell, not a fresh agent
+
+- [ ] On tty1, `/quit` (or Ctrl-D) drops to a plain bash prompt — **not** a new
+      wifi/provider wizard and not immediately back in newton.
+- [ ] `newton` at that prompt re-enters the agent with the same config.
+- [ ] `exit` at that prompt logs out; tty1 then shows a fresh autologin.
+
+## 10. tty2 recovery shell
 
 Non-negotiable: the AI layer must never be the only way into the machine.
 
@@ -159,7 +169,7 @@ Non-negotiable: the AI layer must never be the only way into the machine.
 
 ## Real hardware pass
 
-The VM proves the software; only hardware proves the distro. Repeat §§1–9 on a
+The VM proves the software; only hardware proves the distro. Repeat §§1–10 on a
 physical machine, plus:
 
 - [ ] Boots from USB in UEFI mode.

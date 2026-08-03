@@ -34,6 +34,7 @@ def commands(gate, ui, manifest, config, tmp_path, monkeypatch) -> Commands:
         config=config,
         memory=memory,
         config_path=tmp_path / "config.yaml",
+        credentials_path=tmp_path / "credentials.env",
     )
 
 
@@ -125,6 +126,43 @@ def test_model_rejects_an_unknown_provider(commands, ui):
 
     assert ui.errors
     assert commands.config.provider == "openrouter"
+
+
+# -- /key --------------------------------------------------------------------
+
+
+def test_key_with_no_argument_shows_status(commands, ui):
+    commands.handle("/key")
+
+    rendered = " ".join(ui.messages)
+    assert commands.config.api_key_env in rendered
+    assert "not set" in rendered
+
+
+def test_key_stores_the_value_and_it_takes_effect_immediately(commands, ui, tmp_path, monkeypatch):
+    monkeypatch.delenv(commands.config.api_key_env, raising=False)
+
+    commands.handle("/key sk-new-value")
+
+    import os
+
+    assert os.environ[commands.config.api_key_env] == "sk-new-value"
+    assert (tmp_path / "credentials.env").exists()
+    assert commands.agent.provider.check_ready() is None
+
+
+def test_key_is_private_on_disk(commands, tmp_path):
+    commands.handle("/key sk-new-value")
+
+    assert (tmp_path / "credentials.env").stat().st_mode & 0o777 == 0o600
+
+
+def test_key_never_reaches_the_audit_log(commands, tmp_path):
+    commands.handle("/key sk-super-secret")
+
+    audit_log = tmp_path / "audit.log"
+    if audit_log.exists():
+        assert "sk-super-secret" not in audit_log.read_text()
 
 
 # -- /memory ----------------------------------------------------------------

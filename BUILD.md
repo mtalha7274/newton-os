@@ -8,9 +8,15 @@ How the ISO gets built and how to check it works.
 tty1  autologin as `ai`
         └─ ai-shell
              ├─ newton-os-netsetup   wifi wizard — plain nmcli, no LLM
-             └─ newton --adapt   provider/key wizard → hardware adapt → chat
+             ├─ newton --adapt       provider/key wizard → hardware adapt → chat
+             └─ on exit: bash        `newton` re-enters the agent, `exit` logs out
 tty2  plain login, root, no password — the recovery hatch
 ```
+
+newton is run, not exec'd — quitting it (`/quit`, Ctrl-D) lands you in a normal
+bash shell on tty1 itself, not straight back into a fresh agent. That shell has
+`/opt/newton-os/venv/bin` on `PATH`, so typing `newton` returns to the agent and
+`exit` is what actually logs out and lets autologin start a clean session.
 
 ## Files
 
