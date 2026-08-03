@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.history/
+
+# never commit keys or machine state
+credentials.env
+*.db
+audit.log

@@ -1,0 +1,31 @@
+[project]
+name = "ai-os"
+version = "0.1.0"
+description = "A Linux distro whose primary interface is a chat REPL"
+requires-python = ">=3.12"
+dependencies = [
+    "litellm>=1.55",
+    "rich>=13.7",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "textual>=0.80",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+newton = "daemon.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["daemon", "daemon.tools"]
+
+[tool.setuptools.package-data]
+"daemon.tools" = ["manifests/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

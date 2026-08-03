@@ -1,0 +1,12 @@
+machine_class: laptop
+tools: [run_command, read_file, write_file, get_system_info, search_logs]
+context: |
+  This machine is a {distro} laptop on {arch}, kernel {kernel}, hostname {hostname}.
+  Package manager: {pkg}. Init system: {init}.
+  Prefer {pkg} for installing software. On systemd machines, manage services with
+  systemctl and read logs with journalctl; network is NetworkManager (nmcli) when present.
+denylist:
+  - "rm -rf /"
+  - "dd if="
+  - "mkfs"
+  - ":(){ :|:& };:"
