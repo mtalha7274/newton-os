@@ -1,4 +1,4 @@
-# ai-os
+# Newton OS
 
 A command-line Linux distro where the primary interface is a chat REPL. See
 [ABSTRACT_PLAN.md](ABSTRACT_PLAN.md) for the full build plan.
@@ -34,7 +34,7 @@ the AI and you are looking at the same terminal.
 
 ## Memory
 
-`~/.ai-os/memory.db` holds session transcripts and distilled facts. At the end
+`~/.newton-os/memory.db` holds session transcripts and distilled facts. At the end
 of a session one extra model call turns it into things worth keeping — durable
 facts, and a **fault journal** pairing a symptom with whatever actually fixed
 it. Facts go into the system prompt every session; a question whose wording
@@ -124,7 +124,7 @@ what made the Textual front end additive rather than a rewrite.
 
 ## Config
 
-`~/.config/ai-os/config.yaml` (override the directory with `AI_OS_CONFIG_DIR`):
+`~/.config/newton-os/config.yaml` (override the directory with `NEWTON_CONFIG_DIR`):
 
 ```yaml
 provider: openrouter         # openrouter | anthropic | openai | gemini
@@ -148,10 +148,10 @@ listed at [openrouter.ai/models](https://openrouter.ai/models).
 
 The API key itself is never stored in this file. It is read from the environment
 variable named by `api_key_env`; if that variable is unset, the wizard offers to
-write it to `~/.ai-os/credentials.env` (mode 600), which the daemon loads at
+write it to `~/.newton-os/credentials.env` (mode 600), which the daemon loads at
 startup. An exported variable always wins over the stored one.
 
-Machine state lives under `~/.ai-os/` (override with `AI_OS_STATE_DIR`):
+Machine state lives under `~/.newton-os/` (override with `NEWTON_STATE_DIR`):
 `audit.log`, `credentials.env`, and later `backups/`, `memory.db`,
 `hardware.yaml`.
 

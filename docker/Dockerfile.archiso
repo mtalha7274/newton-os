@@ -1,0 +1,24 @@
+FROM archlinux:latest
+
+# pacman 7's syscall sandbox cannot initialise under the CPU emulation an
+# x86_64 container needs on Apple Silicon ("restricting syscalls via seccomp: 22").
+RUN sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+
+# The image's own mirrors resolve intermittently from inside Docker's VM.
+RUN printf '%s\n' \
+      'Server = https://mirrors.kernel.org/archlinux/$repo/os/$arch' \
+      'Server = https://mirrors.mit.edu/archlinux/$repo/os/$arch' \
+      'Server = https://mirror.leaseweb.net/archlinux/$repo/os/$arch' \
+      'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' \
+      > /etc/pacman.d/mirrorlist
+
+# Emulated throughput trips pacman's stall detector, and a mirror can drop
+# mid-transaction; retry rather than fail the whole image build.
+RUN for attempt in 1 2 3; do \
+        pacman -Syu --noconfirm --needed --disable-download-timeout \
+            archiso git rsync python && break || sleep 15; \
+    done; \
+    pacman -Q archiso && pacman -Scc --noconfirm
+
+WORKDIR /profile
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

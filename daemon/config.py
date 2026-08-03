@@ -1,8 +1,8 @@
 """Config file handling, credential storage, and the first-run wizard.
 
-Config lives at ~/.config/ai-os/config.yaml. Mutable state (audit log, backups,
-memory db, hardware manifest) lives under ~/.ai-os/. Both are overridable with
-AI_OS_CONFIG_DIR / AI_OS_STATE_DIR, which is what the tests use.
+Config lives at ~/.config/newton-os/config.yaml. Mutable state (audit log, backups,
+memory db, hardware manifest) lives under ~/.newton-os/. Both are overridable with
+NEWTON_CONFIG_DIR / NEWTON_STATE_DIR, which is what the tests use.
 """
 
 from __future__ import annotations
@@ -19,10 +19,10 @@ from rich.prompt import Confirm, Prompt
 
 Provider = Literal["openrouter", "anthropic", "openai", "gemini"]
 
-CONFIG_DIR = Path(os.environ.get("AI_OS_CONFIG_DIR", Path.home() / ".config" / "ai-os"))
+CONFIG_DIR = Path(os.environ.get("NEWTON_CONFIG_DIR", Path.home() / ".config" / "newton-os"))
 CONFIG_PATH = CONFIG_DIR / "config.yaml"
 
-STATE_DIR = Path(os.environ.get("AI_OS_STATE_DIR", Path.home() / ".ai-os"))
+STATE_DIR = Path(os.environ.get("NEWTON_STATE_DIR", Path.home() / ".newton-os"))
 CREDENTIALS_PATH = STATE_DIR / "credentials.env"
 
 
@@ -130,7 +130,7 @@ def save_config(config: Config, path: Path | None = None) -> Path:
     path = path or CONFIG_PATH
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     body = yaml.safe_dump(config.model_dump(), sort_keys=False)
-    path.write_text(f"# ai-os config — edit freely, the daemon re-reads it on start\n{body}")
+    path.write_text(f"# newton-os config — edit freely, the daemon re-reads it on start\n{body}")
     return path
 
 

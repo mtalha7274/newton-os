@@ -1,5 +1,5 @@
 [project]
-name = "ai-os"
+name = "newton-os"
 version = "0.1.0"
 description = "A Linux distro whose primary interface is a chat REPL"
 requires-python = ">=3.12"
