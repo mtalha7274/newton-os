@@ -1,0 +1,5 @@
+# The daemon never runs as root. It invokes sudo per command, after the
+# deterministic safety gate has classified that command. Password-less because
+# the gate — not a TTY prompt — is what stands between the model and the system,
+# and on the live ISO the account has no password to type anyway.
+ai ALL=(ALL:ALL) NOPASSWD: ALL

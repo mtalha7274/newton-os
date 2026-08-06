@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Gets the machine online before the AI exists.
+#
+# This is the one flow that can never call the model, because it is what gives
+# the model a connection. Plain nmcli, no cleverness. It always exits 0: being
+# offline is a bad session, not a broken login.
+
+CHECK_URL="https://archlinux.org"
+WAIT_FOR_AUTOCONNECT=12
+
+# ICMP is filtered on QEMU's user-mode network, so a ping here would report a
+# working link as dead. Ask for an actual page instead.
+online() {
+    curl -sf --max-time 5 -o /dev/null "$CHECK_URL" 2>/dev/null
+}
+
+wifi_device() {
+    nmcli -t -f DEVICE,TYPE device 2>/dev/null | awk -F: '$2=="wifi"{print $1; exit}'
+}
+
+say() { printf '%s\n' "$*"; }
+
+online && exit 0
+
+say ""
+say "AI OS — getting online."
+
+if ! systemctl is-active --quiet NetworkManager; then
+    sudo systemctl start NetworkManager 2>/dev/null
+fi
+
+# A wired link or a remembered network usually comes up on its own.
+printf 'Looking for a connection'
+for _ in $(seq "$WAIT_FOR_AUTOCONNECT"); do
+    if online; then
+        printf '\n'
+        say "Connected."
+        exit 0
+    fi
+    printf '.'
+    sleep 1
+done
+printf '\n'
+
+device="$(wifi_device)"
+if [ -z "$device" ]; then
+    say "No wifi adapter found and no wired connection."
+    say "Plug in an ethernet cable, or use tty2 (Ctrl-Alt-F2) to set up networking by hand."
+    exit 0
+fi
+
+while true; do
+    say ""
+    say "Scanning for wifi networks…"
+    sudo nmcli device wifi rescan 2>/dev/null
+    sleep 2
+    nmcli -f SSID,SIGNAL,SECURITY device wifi list | head -20
+
+    say ""
+    say "Enter a network name, or press Enter to skip and continue offline."
+    printf 'SSID: '
+    read -r ssid
+    [ -z "$ssid" ] && { say "Skipping. The AI needs a connection before it can answer."; exit 0; }
+
+    printf 'Password (Enter if the network is open): '
+    read -rs password
+    printf '\n'
+
+    say "Connecting to $ssid…"
+    if [ -n "$password" ]; then
+        sudo nmcli device wifi connect "$ssid" password "$password" 2>&1 | tail -2
+    else
+        sudo nmcli device wifi connect "$ssid" 2>&1 | tail -2
+    fi
+
+    for _ in $(seq 10); do
+        online && { say "Connected."; exit 0; }
+        sleep 1
+    done
+
+    say ""
+    say "That did not get us online. Wrong password, or the network needs a browser login."
+    say "Try again, or press Enter at the SSID prompt to continue offline."
+done

@@ -27,6 +27,7 @@ HELP = [
     ("/memory", "what this machine has taught the AI — /memory forget <id>"),
     ("/cost", "tokens and spend, this session and all time"),
     ("/config", "provider, model, manifest, tools"),
+    ("/key", "replace the stored API key — /key <value>"),
     ("/audit", "recent commands, including blocked ones"),
     ("!<cmd>", "run a command yourself; the AI sees it and its output"),
     ("/quit", "exit (or Ctrl-D)"),
@@ -42,6 +43,7 @@ class Commands:
     config: cfg.Config
     memory: Memory | None = None
     config_path: Path | None = None
+    credentials_path: Path | None = None
 
     def handle(self, line: str) -> bool:
         """Run a `/command` or `!command`. Returns False to exit the REPL."""
@@ -67,6 +69,8 @@ class Commands:
                 self.show_cost()
             case "/config":
                 self.show_config()
+            case "/key":
+                self.set_key(argument)
             case "/audit":
                 self.show_audit()
             case _:
@@ -222,6 +226,25 @@ class Commands:
             f"max tokens: {self.config.max_tokens}\n"
             f"confirm destructive: {self.config.confirm_destructive}"
         )
+
+    def set_key(self, argument: str) -> None:
+        """Replace the stored API key without leaving the REPL.
+
+        `LLMProvider.api_key` reads the environment on every call, so storing
+        the new value is enough — no restart, no separate terminal needed.
+        """
+        if not argument:
+            self.ui.info(
+                f"env var: {self.config.api_key_env}\n"
+                f"status:  {'set' if self.agent.provider.api_key else 'not set'}\n"
+                f"replace with: /key <value>"
+            )
+            return
+
+        path = cfg.store_credential(self.config.api_key_env, argument, self.credentials_path)
+        self.ui.info(f"stored in {path} — the next message will use it")
+        if problem := self.agent.provider.check_ready():
+            self.ui.warn(problem)
 
     def show_audit(self) -> None:
         entries = audit.read_recent()

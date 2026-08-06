@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Login shell for the `ai` user: get online, meet the hardware, then hand the
+# terminal to newton for the rest of the session.
+#
+# Deliberately not `set -e`. Every step here is allowed to fail — the one thing
+# that must always happen is that the user ends up at a prompt.
+#
+# newton is run, not exec'd. tty1 autologins as `ai`, and agetty respawns the
+# instant this process exits — exec'ing newton meant /quit ended the whole
+# login session, which looked like being bounced straight back into a fresh
+# agent. Falling through to bash instead gives /quit a real, ordinary shell:
+# `newton` re-enters the agent, `exit` is the deliberate way to log all the way
+# out and let autologin bring up a clean session again.
+
+export PATH="/opt/newton-os/venv/bin:$PATH"
+NEWTON=/opt/newton-os/venv/bin/newton
+
+if [ ! -x "$NEWTON" ]; then
+    echo "Newton OS: newton is missing from $NEWTON — dropping to a shell." >&2
+    exec /bin/bash -l
+fi
+
+/usr/local/bin/newton-os-netsetup
+
+"$NEWTON" --adapt "$@"
+
+echo
+echo "newton has exited. This is a plain bash shell:"
+echo "  newton   — start the agent again"
+echo "  exit     — log out (tty1 will ask again)"
+exec /bin/bash -l

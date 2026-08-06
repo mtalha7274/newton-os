@@ -1,4 +1,4 @@
-# AI OS — MVP Build Plan
+# Newton OS — MVP Build Plan
 
 **Goal:** A bootable, command-line-only Linux distro where the primary interface is a chat REPL. The user types plain English; the AI (via Claude / OpenAI / Gemini API key) runs system commands, adapts the OS to the hardware on first boot, diagnoses problems, and remembers this machine's history.
 
@@ -39,10 +39,10 @@ Key principle: **the daemon is hardware-agnostic; the tool manifest defines what
 
 ## Phase 0 — Project setup (one evening)
 
-1. Create repo `ai-os` with structure:
+1. Create repo `newton-os` with structure:
 
 ```
-ai-os/
+newton-os/
 ├── daemon/
 │   ├── main.py          # entry point, REPL
 │   ├── agent.py         # agent loop
@@ -61,7 +61,7 @@ ai-os/
 ```
 
 1. Dependencies: `litellm`, `rich` (TUI rendering), `pydantic` (tool schemas), `pyyaml`.
-2. Config file at `~/.config/ai-os/config.yaml`:
+2. Config file at `~/.config/newton-os/config.yaml`:
 
 ```yaml
 provider: anthropic          # anthropic | openai | gemini
@@ -88,7 +88,7 @@ Build and daily-drive the REPL on your existing machine before touching ISOs.
 | --------------------------- | ------------------------------------------------------- | ---------- |
 | `run_command(cmd, reason)`  | Executes shell command, returns stdout/stderr/exit code | classified |
 | `read_file(path)`           | Returns file content (size-capped)                      | safe       |
-| `write_file(path, content)` | Writes file, backs up original to `~/.ai-os/backups/`   | confirm    |
+| `write_file(path, content)` | Writes file, backs up original to `~/.newton-os/backups/`   | confirm    |
 | `get_system_info()`         | One-shot snapshot: CPU, RAM, disks, network, distro     | safe       |
 | `search_logs(query, since)` | journalctl/dmesg grep helper                            | safe       |
 
@@ -125,7 +125,7 @@ Classify every command before execution:
 - **modifying** (package install, systemctl enable, writing config): show command + AI's `reason`, run, show result.
 - **destructive** (rm, dd, mkfs, userdel, chown -R /, partition tools, anything with sudo on the denylist): print the exact command in red, require typed `y`.
 
-Classification: a curated regex/prefix list, not the LLM (the safety layer must not depend on the thing it is guarding). Everything executed goes to `~/.ai-os/audit.log` with timestamp, command, exit code, and which conversation triggered it.
+Classification: a curated regex/prefix list, not the LLM (the safety layer must not depend on the thing it is guarding). Everything executed goes to `~/.newton-os/audit.log` with timestamp, command, exit code, and which conversation triggered it.
 
 ### 1.5 REPL polish
 
@@ -163,7 +163,7 @@ After connectivity + key, the daemon runs the **adapt sequence** automatically:
 
 1. Collect: `lspci -k`, `lsusb`, `dmidecode`, `dmesg` errors, missing-firmware warnings.
 2. Send snapshot to the LLM with the task: "produce a hardware manifest and a fix plan."
-3. Write `~/.ai-os/hardware.yaml` (model, CPU, GPU, wifi chip, quirks found).
+3. Write `~/.newton-os/hardware.yaml` (model, CPU, GPU, wifi chip, quirks found).
 4. Execute the fix plan through the normal safety gate (firmware installs are `modifying` class).
 5. Report conversationally: what works, what was fixed, what is unsupported.
 
@@ -177,7 +177,7 @@ After connectivity + key, the daemon runs the **adapt sequence** automatically:
 
 ## Phase 3 — Machine memory + polish (ongoing)
 
-1. **SQLite memory** (`~/.ai-os/memory.db`): sessions table (transcripts), facts table (distilled: "user prefers X", "wifi chip needs reload after suspend", "fixed fan issue on 2026-08-30 by …"). After each session, one extra LLM call distills new facts. Facts are injected into the system prompt. This is what turns a chatbot into *this machine's* AI.
+1. **SQLite memory** (`~/.newton-os/memory.db`): sessions table (transcripts), facts table (distilled: "user prefers X", "wifi chip needs reload after suspend", "fixed fan issue on 2026-08-30 by …"). After each session, one extra LLM call distills new facts. Facts are injected into the system prompt. This is what turns a chatbot into *this machine's* AI.
 2. **Fault journal:** every diagnosis + outcome recorded; on similar symptoms the AI recalls the past case first.
 3. **Error resilience:** API unreachable → clear message + drop to bash hint (this is the known cost of skipping the local model; revisit Ollama after MVP).
 4. **Cost control:** show token usage per session; trim old conversation turns; keep `get_system_info` outputs summarized rather than raw-dumped.
@@ -224,7 +224,7 @@ Roughly 6–8 hobby weekends to M5. M1 alone is already a useful daily tool, whi
 
 ## First session checklist (tonight)
 
-1. `mkdir ai-os && git init`, scaffold the tree above.
+1. `mkdir newton-os && git init`, scaffold the tree above.
 2. `pip install litellm rich pydantic pyyaml`.
 3. Hardcode provider, write the agent loop with just `run_command` + `get_system_info` behind the gate.
 4. Ask it: "what machine am I running on and is anything wrong in the logs?"

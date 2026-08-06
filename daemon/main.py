@@ -12,7 +12,7 @@ from pathlib import Path
 
 from rich.console import Console
 
-from daemon import __version__, config as cfg
+from daemon import __version__, adapt, config as cfg
 from daemon.agent import Agent
 from daemon.memory import Memory
 from daemon.providers import LLMProvider
@@ -22,7 +22,7 @@ from daemon.tools.registry import Manifest, ManifestError, default_registry, loa
 from daemon.tools.system import machine_facts
 from daemon.ui import UI
 
-BASE_SYSTEM_PROMPT = """You are Newton, the AI layer of AI OS — a command-line Linux \
+BASE_SYSTEM_PROMPT = """You are Newton, the AI layer of Newton OS — a command-line Linux \
 distro where you are the primary interface. Newton is your name; if you are asked who \
 or what you are, that is the answer. The user talks to you in plain English and you \
 operate the machine on their behalf.
@@ -42,12 +42,12 @@ offer an alternative — never try to work around it."""
 
 
 def build_system_prompt(manifest: Manifest | None) -> str:
-    if manifest is None:
-        return BASE_SYSTEM_PROMPT
-    context = manifest.render_context(machine_facts())
-    if not context:
-        return BASE_SYSTEM_PROMPT
-    return f"{BASE_SYSTEM_PROMPT}\n\nAbout this machine:\n{context}"
+    prompt = BASE_SYSTEM_PROMPT
+    if manifest is not None and (context := manifest.render_context(machine_facts())):
+        prompt = f"{prompt}\n\nAbout this machine:\n{context}"
+    if hardware := adapt.load_hardware_context():
+        prompt = f"{prompt}\n\nHardware discovered on this machine:\n{hardware}"
+    return prompt
 
 
 def load_or_create_config(console: Console, path: Path, force_setup: bool) -> cfg.Config:
@@ -147,12 +147,17 @@ def _shutdown(ui: UI, agent: Agent) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="newton", description="AI OS chat REPL")
+    parser = argparse.ArgumentParser(prog="newton", description="Newton OS chat REPL")
     parser.add_argument("--config", type=Path, default=cfg.CONFIG_PATH, help="config.yaml path")
     parser.add_argument("--setup", action="store_true", help="re-run the first-run wizard")
     parser.add_argument("--tui", action="store_true", help="full-screen Textual interface")
+    parser.add_argument(
+        "--adapt",
+        action="store_true",
+        help="run the first-boot hardware adaptation before the prompt opens",
+    )
     parser.add_argument("--no-memory", action="store_true", help="do not read or write memory.db")
-    parser.add_argument("--version", action="version", version=f"ai-os {__version__}")
+    parser.add_argument("--version", action="version", version=f"newton-os {__version__}")
     args = parser.parse_args(argv)
 
     console = Console(highlight=False)
@@ -172,6 +177,9 @@ def main(argv: list[str] | None = None) -> int:
     commands = Commands(
         ui=ui, agent=agent, config=config, memory=memory, config_path=args.config
     )
+
+    if args.adapt and not agent.provider.check_ready():
+        adapt.run_adapt(agent, ui)
 
     if args.tui:
         from daemon.tui import run_tui

@@ -26,7 +26,7 @@ MEMORY_PATH = STATE_DIR / "memory.db"
 #: Who this assistant is. Seeded into every memory database so the answer
 #: survives even if the system prompt is swapped out or trimmed.
 IDENTITY_FACT = (
-    "This assistant is called Newton — the AI layer of AI OS, run with the "
+    "This assistant is called Newton — the AI layer of Newton OS, run with the "
     "`newton` command."
 )
 
